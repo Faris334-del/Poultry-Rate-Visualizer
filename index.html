@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broiler Growth Rate Analysis - Derivative Applications</title>
+    <!-- Tailwind CSS for Responsive Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* CSS variables for quick, accessible custom agricultural theme configuration */
+        :root {
+            --color-bg-deep: #020617;
+            --color-emerald-glow: rgba(16, 185, 129, 0.4);
+            --color-emerald-bright: #10b981;
+            --color-sky-glow: rgba(14, 165, 233, 0.4);
+            --color-sky-bright: #0ea5e9;
+            --color-amber-glow: rgba(245, 158, 11, 0.4);
+            --color-amber-bright: #f59e0b;
+            --color-purple-glow: rgba(168, 85, 247, 0.4);
+            --color-purple-bright: #a855f7;
+            --color-neon-cyan: rgba(6, 255, 180, 0.4);
+            --color-neon-cyan-bright: #06ffb4;
+            --color-glow-pulse: rgba(0, 255, 150, 0.6);
+        }
+
+        /* Slow-Moving Float Animations for Major Section Card Wrappers (Prevents hover scale snapping) */
+        @keyframes floatSlowA {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        @keyframes floatSlowB {
+            0%, 100% { transform: translateY(-3px); }
+            50% { transform: translateY(1px); }
+        }
+
+        .float-card-a {
+            animation: floatSlowA 7s ease-in-out infinite;
+        }
+        .float-card-b {
+            animation: floatSlowB 8s ease-in-out infinite;
+        }
+
+        /* Biological Mascot Bounce */
+        @keyframes biologicalBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.05); }
+        }
+        .growth-velocity-bounce {
+            animation: biologicalBounce var(--bounce-duration, 1.5s) ease-in-out infinite;
+        }
+
+        /* Soft Pulsing Metric glow */
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 8px var(--color-emerald-glow); }
+            50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.75); }
+        }
+        .metric-glow {
+            animation: glowPulse 2s infinite;
+        }
+
+        /* Sequential Staggered Entrance Animations */
+        @keyframes revealUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes revealRight {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .animate-reveal {
+            opacity: 0;
+            animation: revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-reveal-right {
+            opacity: 0;
+            animation: revealRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* High-End Glowing Cards & Tactile Feedback */
+        .custom-card {
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(16, 185, 129, 0.22);
+            box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
+                        box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
+                        border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, box-shadow;
+            cursor: pointer;
+        }
+
+        .custom-card:hover {
+            transform: scale(1.01);
+            border-color: var(--color-neon-cyan-bright);
+            box-shadow: 0 0 25px var(--color-neon-cyan);
+        }
+
+        /* Tactile dynamic pulse triggered on card click */
+        .card-pulse-active {
+            animation: tactilePulse 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+
+        @keyframes tactilePulse {
+            0% { transform: scale(1.01); box-shadow: 0 0 25px var(--color-neon-cyan); }
+            50% { transform: scale(1.025); box-shadow: 0 0 40px var(--color-glow-pulse); border-color: var(--color-neon-cyan-bright); }
+            100% { transform: scale(1.01); box-shadow: 0 0 25px var(--color-neon-cyan); }
+        }
+
+        /* Custom high-precision slider track styles */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--color-emerald-bright);
+            border: 4px solid #fbbf24; /* Amber yellow */
+            box-shadow: 0 0 12px var(--color-emerald-glow);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+            background: #059669;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased relative overflow-x-hidden">
+
+    <!-- Interactive HTML5 Canvas Gradient + Network Particle Background (Strictly behind all UI) -->
+    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-emerald-950/85 via-slate-900/90 to-teal-950/85 text-white py-6 px-4 shadow-xl border-b-4 border-amber-500 relative z-10 backdrop-blur-md">
+        <!-- Digital Grid Header Overlay -->
+        <div class="absolute inset-0 opacity-5 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:16px_16px]"></div>
+        
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">
+            <div class="flex items-center gap-4">
+                <!-- Smart Farm Live Growth Mascot (Animated) -->
+                <div id="mascotWrapper" class="bg-gradient-to-br from-amber-400 to-amber-300 text-emerald-950 p-3 rounded-2xl shadow-lg text-2xl growth-velocity-bounce transition-all duration-300">
+                    <span id="mascotEmoji">🐤</span>
+                </div>
+                <div>
+                    <span class="bg-emerald-950 text-emerald-300 text-[10px] font-bold uppercase px-3 py-1 rounded-full tracking-widest border border-emerald-650 flex items-center gap-1 w-max shadow-sm animate-pulse">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> SFH: Animal Husbandry Technology
+                    </span>
+                    <h1 class="text-2xl md:text-3xl font-extrabold mt-1 tracking-tight drop-shadow-sm">Poultry Calculus: Broiler Weight Gain Analysis</h1>
+                </div>
+            </div>
+            <div class="text-left md:text-right text-xs md:text-sm text-emerald-100 max-w-xs bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-800/40 backdrop-blur-md">
+                <p class="font-bold text-amber-400 flex items-center md:justify-end gap-1">
+                    📍 Malaysian Farm Context
+                </p>
+                <p class="text-slate-300 italic text-[11px] mt-0.5">Peninsular Climate-Controlled Closed House Systems</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 relative z-10">
+        
+        <!-- Left Column: Bioscience Scenario & Formulas -->
+        <div class="lg:col-span-1 flex flex-col gap-6">
+            
+            <!-- Problem Statement Wrapper (Entrance + Ambient float) -->
+            <div class="float-card-a animate-reveal" style="animation-delay: 100ms;">
+                <!-- Problem Statement Card -->
+                <div class="custom-card p-5 rounded-2xl shadow-md relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-emerald-500/5 rounded-bl-full pointer-events-none"></div>
+                    
+                    <h2 class="text-lg font-bold text-emerald-400 mb-3 border-b border-slate-800 pb-2 flex items-center gap-2">
+                        <span class="text-xl">📊</span> The Bioscience Context
+                    </h2>
+                    <p class="text-sm leading-relaxed text-slate-300 mb-3">
+                        In commercial Malaysian broiler production (predominantly utilizing fast-growing <strong>Cobb 500</strong> or <strong>Ross 308</strong> genetics), optimizing the <strong>Feed Conversion Ratio (FCR)</strong> is the key driver of economic viability.
+                    </p>
+                    <p class="text-sm leading-relaxed text-slate-300 mb-3">
+                        Rather than assuming growth is a linear metric, animal scientific analysis models growth as a <strong>sigmoidal cubic curve</strong>. By calculating the first derivative $f'(x)$, production engineers can pinpoint the exact day biological growth velocity peaks, scheduling dietary formulation shifts at the perfect physiological moment.
+                    </p>
+                    <div class="bg-gradient-to-r from-emerald-950/60 to-slate-900/60 p-3.5 rounded-xl text-xs border border-emerald-800/50 flex items-start gap-2.5 mt-2 animate-reveal-right" style="animation-delay: 200ms;">
+                        <span class="text-lg animate-bounce">💡</span>
+                        <div>
+                            <span class="font-bold text-emerald-300 block mb-0.5">Local Industrial Relevancy:</span>
+                            Managing high heat-stress climates in tropical closed-house ventilation structures requires precise feeding times matching these metabolic curves.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mathematical Modeling Wrapper (Entrance + Ambient float) -->
+            <div class="float-card-b animate-reveal" style="animation-delay: 200ms;">
+                <!-- Mathematical Modeling Card -->
+                <div class="custom-card p-5 rounded-2xl shadow-md bg-gradient-to-br from-slate-900/90 to-emerald-950/40">
+                    <h2 class="text-lg font-bold text-emerald-400 mb-3 border-b border-slate-800 pb-2 flex items-center gap-2">
+                        <span>🧮</span> Mathematical Engine
+                    </h2>
+                    
+                    <!-- Subtopic 1 (Staggered Entry) -->
+                    <div class="mb-4 animate-reveal-right" style="animation-delay: 350ms;">
+                        <span class="block text-xs font-bold text-emerald-450 text-emerald-400 uppercase tracking-wide flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Cubic Growth Function
+                        </span>
+                        <div class="my-2 bg-slate-950 p-3 rounded-xl text-center border border-emerald-900/60 font-mono text-xs shadow-inner hover:scale-[1.01] transition-transform text-slate-200">
+                            $$f(x) = -0.04x^3 + 3.8x^2 + 10x + 42$$
+                        </div>
+                        <p class="text-[11px] text-slate-400 italic">Where $f(x)$ is cumulative body weight in grams, and $x$ is age in days (valid Days 0 to 42).</p>
+                    </div>
+
+                    <!-- Subtopic 2 (Staggered Entry) -->
+                    <div class="mb-4 animate-reveal-right" style="animation-delay: 450ms;">
+                        <span class="block text-xs font-bold text-sky-400 uppercase tracking-wide flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span> First Derivative (Growth Velocity)
+                        </span>
+                        <div class="my-2 bg-slate-950 p-3 rounded-xl text-center border border-sky-900/60 font-mono text-xs shadow-inner hover:scale-[1.01] transition-transform text-slate-200">
+                            $$f'(x) = -0.12x^2 + 7.6x + 10$$
+                        </div>
+                        <p class="text-[11px] text-slate-400 italic">Where $f'(x)$ is instantaneous daily weight gain speed in <strong>g/day</strong>.</p>
+                    </div>
+
+                    <!-- Subtopic 3 (Staggered Entry) -->
+                    <div class="animate-reveal-right" style="animation-delay: 550ms;">
+                        <span class="block text-xs font-bold text-purple-400 uppercase tracking-wide flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse"></span> Second Derivative (Acceleration)
+                        </span>
+                        <div class="my-2 bg-slate-950 p-3 rounded-xl text-center border border-purple-900/60 font-mono text-xs shadow-inner hover:scale-[1.01] transition-transform text-slate-200">
+                            $$f''(x) = -0.24x + 7.6$$
+                        </div>
+                        <p class="text-[11px] text-slate-400 italic">Determining $f''(x) = 0$ yields Day $31.67$ — the absolute biological inflection point.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Interactive Graph & Live Analysis (2 Shares) -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- Graph Wrapper (Entrance + Ambient float) -->
+            <div class="float-card-a animate-reveal" style="animation-delay: 150ms;">
+                <!-- Graph Card -->
+                <div class="custom-card p-5 rounded-2xl shadow-md flex-grow flex flex-col relative overflow-hidden">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-amber-400 to-sky-400"></div>
+                    
+                    <div class="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-100 flex items-center gap-2">
+                                📈 Growth Performance Interface
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5 animate-reveal-right" style="animation-delay: 250ms;">
+                                Click directly on any coordinate point or use the dynamic timeline controller below.
+                            </p>
+                        </div>
+                        <span class="bg-amber-555/30 text-amber-300 text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border border-amber-500/40 self-start sm:self-center animate-pulse">
+                            ⚡ Realtime HUD
+                        </span>
+                    </div>
+                    
+                    <!-- Chart Canvas Container -->
+                    <div class="relative flex-grow min-h-[320px] md:min-h-[400px] w-full bg-slate-950/60 rounded-2xl p-2 border border-emerald-950/60 shadow-inner">
+                        <canvas id="poultryChart"></canvas>
+                    </div>
+
+                    <!-- Dynamic Timeline Slider -->
+                    <div class="mt-4 bg-emerald-950/40 p-4 rounded-xl border border-emerald-900/40 relative animate-reveal" style="animation-delay: 300ms;">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1">
+                                🕒 Precise Age Controller:
+                            </span>
+                            <span class="bg-emerald-900 text-emerald-200 text-xs px-3 py-1 rounded-full font-mono font-bold border border-emerald-700 shadow-md transform hover:scale-105 transition-transform animate-reveal-right" id="sliderValue">Day 21</span>
+                        </div>
+                        <input type="range" id="daySlider" min="0" max="42" value="21" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-bold mt-1.5 px-1">
+                            <span class="flex flex-col items-center"><span>Day 0</span><span class="text-slate-550 font-medium text-emerald-400">🐣 Hatch</span></span>
+                            <span class="flex flex-col items-center"><span>Day 14</span><span class="text-slate-550 font-medium text-sky-400">🥣 Starter</span></span>
+                            <span class="flex flex-col items-center"><span>Day 28</span><span class="text-slate-550 font-medium text-amber-400">🌿 Grower</span></span>
+                            <span class="flex flex-col items-center"><span>Day 42</span><span class="text-slate-550 font-medium text-rose-400">🚛 Harvest</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Output Panel -->
+            <div id="analysisPanel" class="bg-slate-900/90 text-white p-5 rounded-2xl shadow-xl transition-all duration-500 border-l-8 border-emerald-500 relative overflow-hidden animate-reveal" style="animation-delay: 250ms;">
+                <div class="absolute inset-0 bg-gradient-to-r from-emerald-500/5 to-transparent pointer-events-none rounded-2xl"></div>
+                
+                <div id="analysisContent" class="relative z-10">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 text-center transition-all duration-300 transform hover:scale-105 animate-reveal-right" style="animation-delay: 300ms;">
+                            <span class="text-[10px] text-emerald-400 block uppercase font-bold tracking-widest mb-0.5">🐣 Age Milestone</span>
+                            <span id="outDay" class="text-2xl font-black text-amber-400">Day 21</span>
+                        </div>
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 text-center transition-all duration-300 transform hover:scale-105 animate-reveal-right" style="animation-delay: 400ms;">
+                            <span class="text-[10px] text-emerald-400 block uppercase font-bold tracking-widest mb-0.5">⚖️ Model Mass f(x)</span>
+                            <span id="outWeight" class="text-2xl font-black text-emerald-400">1557.2g</span>
+                        </div>
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 text-center transition-all duration-300 transform hover:scale-105 animate-reveal-right" id="derivativeMetricCard" style="animation-delay: 500ms;">
+                            <span class="text-[10px] text-emerald-400 block uppercase font-bold tracking-widest mb-0.5">📈 Velocity f'(x)</span>
+                            <span id="outDerivative" class="text-2xl font-black text-sky-400">+116.7 g/day</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/85 p-4 rounded-xl border border-slate-800/60 animate-reveal" style="animation-delay: 450ms;">
+                        <span class="text-xs font-bold text-amber-450 uppercase tracking-widest block mb-2 flex items-center gap-1.5">
+                            🔬 Husbandry & Biological Management Analysis
+                        </span>
+                        <p id="outExplanation" class="text-xs sm:text-sm leading-relaxed text-slate-300">
+                            <!-- Populated Dynamically -->
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Verified Academic Sources -->
+            <div class="custom-card float-card-b p-4 rounded-2xl shadow-sm animate-reveal" style="animation-delay: 350ms;">
+                <h3 class="text-xs font-bold text-emerald-450 text-emerald-400 uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
+                    📖 Validated Animal Science References
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
+                    <a href="https://www.dvs.gov.my" target="_blank" class="block p-3 rounded-xl bg-slate-900/60 hover:bg-emerald-950/40 hover:border-emerald-500/40 transition duration-300 border border-slate-800 flex flex-col group animate-reveal-right" style="animation-delay: 450ms;">
+                        <span class="font-bold text-slate-100 group-hover:text-emerald-400 transition">1. Dept. of Veterinary Services Malaysia</span>
+                        <span class="text-[10px] text-slate-500">Web Portal: dvs.gov.my — Malaysian Poultry Guidelines</span>
+                    </a>
+                    <a href="https://www.cobb-vantress.com" target="_blank" class="block p-3 rounded-xl bg-slate-900/60 hover:bg-emerald-950/40 hover:border-emerald-500/40 transition duration-300 border border-slate-800 flex flex-col group animate-reveal-right" style="animation-delay: 550ms;">
+                        <span class="font-bold text-slate-100 group-hover:text-emerald-400 transition">2. Cobb-Vantress Technical Resources</span>
+                        <span class="text-[10px] text-slate-500">Web Portal: cobb-vantress.com — Cobb 500 Performance Objectives</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="bg-slate-950/90 text-slate-500 text-center py-5 text-xs mt-auto border-t border-slate-900 relative z-10 backdrop-blur-md">
+        <p>© 2026 Sandbox Interactive Toolkit • Dedicated to SFH: Animal Husbandry Technology Students in Malaysia</p>
+    </footer>
+
+    <!-- MathJax for rendering LaTeX formulas securely -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js">
+    </script>
+
+    <!-- Application Core Logic Script -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            
+            // ==========================================
+            // 1. HIGH-PERFORMANCE CANVAS BACKGROUND ENGINE
+            // ==========================================
+            const canvas = document.getElementById('bgCanvas');
+            const canvasCtx = canvas.getContext('2d');
+            let particles = [];
+            let gradientTime = 0; // Incrementor for shifting background color waves
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Minimalistic system properties to guarantee 0% CPU lag
+            const maxParticles = window.innerWidth < 768 ? 20 : 45;
+            const connectionDistance = 140;
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * 0.3;
+                    this.vy = (Math.random() - 0.5) * 0.3;
+                    this.radius = Math.random() * 2 + 1;
+                }
+
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // Soft bounce off boundary walls
+                    if (this.x < 0 || this.x > canvas.width) this.vx = -this.vx;
+                    if (this.y < 0 || this.y > canvas.height) this.vy = -this.vy;
+                }
+
+                draw() {
+                    canvasCtx.beginPath();
+                    canvasCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    canvasCtx.fillStyle = 'rgba(16, 185, 129, 0.25)'; // faint emerald green
+                    canvasCtx.fill();
+                }
+            }
+
+            // Create network arrays
+            for (let i = 0; i < maxParticles; i++) {
+                particles.push(new Particle());
+            }
+
+            function animateBackground() {
+                canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Increment color transition coordinates slightly
+                gradientTime += 0.0018; 
+
+                // Draw a fully responsive, smooth, moving linear gradient directly on the canvas
+                const x1 = canvas.width * (0.5 + 0.35 * Math.sin(gradientTime));
+                const y1 = canvas.height * (0.5 + 0.35 * Math.cos(gradientTime * 0.8));
+                const x2 = canvas.width * (0.5 + 0.35 * Math.sin(gradientTime * 1.2));
+                const y2 = canvas.height * (0.5 + 0.35 * Math.cos(gradientTime * 0.5));
+                
+                let gradient = canvasCtx.createLinearGradient(x1, y1, x2, y2);
+                gradient.addColorStop(0, '#01110e'); // Deepest Forest
+                gradient.addColorStop(0.25, '#020617'); // Dark Space Slate
+                gradient.addColorStop(0.5, '#042921'); // Jungle Teal
+                gradient.addColorStop(0.75, '#06382a'); // Bio-Emerald Accent
+                gradient.addColorStop(1, '#011411'); // Dark Teal
+
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw network lines
+                for (let i = 0; i < particles.length; i++) {
+                    const p1 = particles[i];
+                    p1.update();
+                    p1.draw();
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dx = p1.x - p2.x;
+                        const dy = p1.y - p2.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < connectionDistance) {
+                            const opacity = (1 - dist / connectionDistance) * 0.06;
+                            canvasCtx.beginPath();
+                            canvasCtx.moveTo(p1.x, p1.y);
+                            canvasCtx.lineTo(p2.x, p2.y);
+                            canvasCtx.strokeStyle = `rgba(16, 185, 129, ${opacity})`;
+                            canvasCtx.lineWidth = 1;
+                            canvasCtx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animateBackground);
+            }
+            animateBackground();
+
+            // ==========================================
+            // 2. BIOLOGICAL ENGINE & DATA MODELS
+            // ==========================================
+            function getWeight(x) {
+                return (-0.04 * Math.pow(x, 3)) + (3.8 * Math.pow(x, 2)) + (10 * x) + 42;
+            }
+
+            function getGrowthRate(x) {
+                return (-0.12 * Math.pow(x, 2)) + (7.6 * x) + 10;
+            }
+
+            const daysLabels = [];
+            const weightData = [];
+            const velocityData = [];
+
+            for (let day = 0; day <= 42; day++) {
+                daysLabels.push(day);
+                weightData.push(parseFloat(getWeight(day).toFixed(1)));
+                velocityData.push(parseFloat(getGrowthRate(day).toFixed(1)));
+            }
+
+            // ==========================================
+            // 3. CHART.JS CONFIGURATION (HIGH CONTRAST)
+            // ==========================================
+            const chartCtx = document.getElementById('poultryChart').getContext('2d');
+            
+            const poultryChart = new Chart(chartCtx, {
+                type: 'line',
+                data: {
+                    labels: daysLabels,
+                    datasets: [
+                        {
+                            label: 'Cobb 500 Live Mass f(x) [Grams]',
+                            data: weightData,
+                            borderColor: '#10b981', // emerald-500
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 3,
+                            yAxisID: 'yWeight',
+                            fill: true,
+                            tension: 0.2,
+                            pointRadius: 2,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'Growth Velocity f\'(x) [Grams/Day]',
+                            data: velocityData,
+                            borderColor: '#0ea5e9', // sky-500
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            yAxisID: 'yVelocity',
+                            tension: 0.2,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    animation: {
+                        duration: 1500,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#e2e8f0', // lighter legend text
+                                font: { size: 11, weight: 'bold' },
+                                boxWidth: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleFont: { size: 13, weight: 'bold' },
+                            bodyFont: { size: 12 },
+                            padding: 10,
+                            borderRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            ticks: {
+                                color: '#94a3b8' // high contrast light slate labels
+                            },
+                            title: {
+                                display: true,
+                                text: 'Flock Age (Days from Placement)',
+                                font: { size: 12, weight: 'bold' },
+                                color: '#cbd5e1'
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' } // subtle grid lines
+                        },
+                        yWeight: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            ticks: {
+                                color: '#10b981'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Weight f(x) [g]',
+                                font: { size: 12, weight: 'bold' },
+                                color: '#10b981'
+                            },
+                            min: 0,
+                            max: 3500,
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' }
+                        },
+                        yVelocity: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            ticks: {
+                                color: '#0ea5e9'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Rate of Gain f\'(x) [g/day]',
+                                font: { size: 12, weight: 'bold' },
+                                color: '#0ea5e9'
+                            },
+                            min: 0,
+                            max: 150,
+                            grid: { drawOnChartArea: false }
+                        }
+                    },
+                    onClick: (e) => {
+                        const points = poultryChart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+                        if (points.length > 0) {
+                            const targetIdx = points[0].index;
+                            
+                            // Synchronize slider UI
+                            const slider = document.getElementById('daySlider');
+                            slider.value = targetIdx;
+                            document.getElementById('sliderValue').innerText = `Day ${targetIdx}`;
+                            
+                            updateAnalysisPanel(targetIdx);
+                        }
+                    }
+                }
+            });
+
+            // ==========================================
+            // 4. METRIC INTERPOLATOR & HUSBANDRY HANDLER
+            // ==========================================
+            function updateAnalysisPanel(day) {
+                const weight = getWeight(day);
+                const rate = getGrowthRate(day);
+
+                const panel = document.getElementById('analysisPanel');
+                const mascotWrapper = document.getElementById('mascotWrapper');
+                const mascotEmoji = document.getElementById('mascotEmoji');
+                const derivativeCard = document.getElementById('derivativeMetricCard');
+                
+                // Update interface numbers
+                document.getElementById('outDay').innerText = `Day ${day}`;
+                document.getElementById('outWeight').innerText = `${weight.toLocaleString('en-US', {maximumFractionDigits:1})} g`;
+                document.getElementById('outDerivative').innerText = `+${rate.toFixed(1)} g/day`;
+
+                // Calculate bounce frequency linked dynamically to metabolizable growth speed
+                const bounceSpeed = Math.max(0.4, 2 - (rate / 80)) + 's';
+                mascotWrapper.style.setProperty('--bounce-duration', bounceSpeed);
+
+                if (day <= 10) {
+                    mascotEmoji.innerText = "🐣"; // Hatchling
+                } else if (day > 10 && day <= 28) {
+                    mascotEmoji.innerText = "🐤"; // Adolescent
+                } else if (day > 28 && day <= 37) {
+                    mascotEmoji.innerText = "🐔"; // Adult Layer/Broiler
+                } else {
+                    mascotEmoji.innerText = "🐓"; // Premium Cockerel
+                }
+
+                // Smoothly trigger a quick neon-glow animation on update
+                derivativeCard.classList.add('metric-glow');
+                setTimeout(() => {
+                    derivativeCard.classList.remove('metric-glow');
+                }, 800);
+
+                // MathJax-compatible interpretive text block
+                let explanation = "";
+                if (day <= 7) {
+                    explanation = `<strong>🐣 Brooding Phase (Day 0 - 7):</strong> At $f'(${day}) = ${rate.toFixed(1)}$ g/day, chicks are establishing initial biological acceleration. Maintain house temperatures around 32°C. High-digestibility starter diets are required to stimulate gut villi growth and match feed assimilation ratios.`;
+                } else if (day > 7 && day <= 21) {
+                    explanation = `<strong>🐔 Structural Grower Phase (Day 8 - 21):</strong> Daily growth speed accelerates strongly ($f'(${day}) = ${rate.toFixed(1)}$ g/day). Muscle fiber synthesis is operating at full capacity. Transition feed formulations from high-crude-protein Starter crumble to high-metabolizable-energy Grower pellets.`;
+                } else if (day > 21 && day <= 32) {
+                    explanation = `<strong>⚡ Biological Peak Velocity (Day 22 - 32):</strong> Growth velocity is peaking near Day 32, calculated at $f''(x) = 0$ ($x \\approx 31.67$). At Day ${day} ($f'(${day}) = ${rate.toFixed(1)}$ g/day), systemic conversion efficiency is maximized. Ensure ventilation systems are running at peak capacity to prevent heat stress from metabolic outputs!`;
+                } else if (day > 32 && day <= 38) {
+                    explanation = `<strong>📉 Growth Deceleration (Day 33 - 38):</strong> Growth velocity is declining ($f'(${day}) = ${rate.toFixed(1)}$ g/day) despite heavy total body mass. Birds are converting food to fat tissue at a higher ratio. Adjust nutritional targets to Finisher diets to avoid unnecessary feed waste and maintain feed efficiency metrics.`;
+                } else {
+                    explanation = `<strong>🚛 Optimal Harvest Window (Day 39+):</strong> Daily growth velocity has dropped significantly to $f'(${day}) = ${rate.toFixed(1)}$ g/day. Retaining birds past this point lowers marginal profit due to elevated maintenance energy costs. Standard commercial harvesting in local market segments is highly recommended.`;
+                }
+
+                const outExplanation = document.getElementById('outExplanation');
+                outExplanation.innerHTML = explanation;
+                
+                // Colorize borders dynamically based on production intervals
+                panel.className = panel.className.replace(/border-(emerald|sky|rose|amber)-500/, '');
+                if(day <= 10) panel.classList.add('border-emerald-500');
+                else if(day > 10 && day <= 28) panel.classList.add('border-sky-500');
+                else if(day > 28 && day <= 35) panel.classList.add('border-amber-500');
+                else panel.classList.add('border-rose-500');
+
+                // Queue MathJax to dynamically typeset the newly injected LaTeX code
+                if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                    window.MathJax.typesetPromise([outExplanation]).catch(function (err) {
+                        console.error("MathJax Dynamic Compilation Error: " + err.message);
+                    });
+                }
+            }
+
+            // ==========================================
+            // 5. TIMELINE CONTROL SLIDER BINDINGS
+            // ==========================================
+            const slider = document.getElementById('daySlider');
+            slider.addEventListener('input', function (e) {
+                const selectedDay = parseInt(e.target.value);
+                document.getElementById('sliderValue').innerText = `Day ${selectedDay}`;
+                
+                // Track selected index directly on chart
+                poultryChart.setActiveElements([{
+                    datasetIndex: 0,
+                    index: selectedDay
+                }]);
+                poultryChart.update();
+                
+                updateAnalysisPanel(selectedDay);
+            });
+
+            // ==========================================
+            // 6. INTERACTIVE DYNAMIC CARD TACTILE FEEL
+            // ==========================================
+            const cards = document.querySelectorAll('.custom-card');
+            cards.forEach(card => {
+                card.addEventListener('click', function() {
+                    // Trigger dynamic pulse CSS
+                    this.classList.add('card-pulse-active');
+                    setTimeout(() => {
+                        this.classList.remove('card-pulse-active');
+                    }, 400);
+                });
+            });
+
+            // Run initial population on Day 21 (mid-cycle default)
+            updateAnalysisPanel(21);
+        });
+    </script>
+</body>
+</html>
